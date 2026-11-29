@@ -64,6 +64,32 @@ determined by checking the live device.::
     >>> type(device2)
     <class 'panos.panorama.Panorama'>
 
+TLS certificate verification
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+By default, API connections do not verify TLS certificates. To enable certificate
+and hostname verification, pass an SSL context created with
+``ssl.create_default_context()``::
+
+    import ssl
+    from panos.firewall import Firewall
+
+    context = ssl.create_default_context(cafile='/path/to/internal-ca.pem')
+    fw = Firewall('fw.example.com', api_key='your-api-key', ssl_context=context)
+
+Omit ``cafile`` to use the system's trusted CA certificates. The hostname used to
+connect must match the device's certificate. The context is also used when
+generating an API key from a username and password.
+
+``Panorama()`` and ``PanDevice.create_from_device()`` accept the same
+``ssl_context`` argument. For firewall requests routed through Panorama, set the
+context on the Panorama object, since the TLS connection is made to Panorama.
+For HA pairs, configure the context on each peer.
+
+Omitting ``ssl_context`` or passing ``None`` keeps certificate verification
+disabled. If you replace a device's context after its first connection, call
+``update_connection_method()`` to regenerate its API client.
+
 Operational commands
 --------------------
 

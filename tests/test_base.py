@@ -16,6 +16,7 @@ try:
 except ImportError:
     import mock
 import random
+import ssl
 import unittest
 import uuid
 import xml.etree.ElementTree as ET
@@ -25,6 +26,7 @@ import panos.base as Base
 import panos.errors as Err
 import panos.firewall
 import panos.network
+import panos.panorama
 
 OBJECT_NAME = "MyObjectName"
 VSYS = "vsys1"
@@ -1475,6 +1477,98 @@ class TestPanDevice(unittest.TestCase):
     def setUp(self):
         self.obj = Base.PanDevice("localhost", "admin", "admin", "secret")
         self.obj._version_info = (99, 0, 0)
+
+    def test_generate_xapi_ssl_context(self):
+        context = ssl.create_default_context()
+        for device_class in (
+            Base.PanDevice,
+            panos.firewall.Firewall,
+            panos.panorama.Panorama,
+        ):
+            for kwargs in ({}, {"ssl_context": None}, {"ssl_context": context}):
+                with self.subTest(device_class=device_class, kwargs=kwargs):
+                    device = device_class("localhost", api_key="secret", **kwargs)
+
+                    self.assertIs(device.xapi.ssl_context, kwargs.get("ssl_context"))
+
+    def test_api_request_ssl_context(self):
+        context = ssl.create_default_context()
+        device = Base.PanDevice("localhost", api_key="secret", ssl_context=context)
+        with mock.patch(
+            "pan.xapi.urlopen",
+            side_effect=pan.xapi.URLError("certificate verify failed"),
+        ) as urlopen:
+            self.assertRaises(Err.PanURLError, device.op, "show system info")
+
+        self.assertEqual(urlopen.call_count, 1)
+        self.assertIs(urlopen.call_args[1]["context"], context)
+        self.assertEqual(context.verify_mode, ssl.CERT_REQUIRED)
+        self.assertTrue(context.check_hostname)
+
+    def test_api_request_default_ssl_context(self):
+        with mock.patch(
+            "pan.xapi.urlopen", side_effect=pan.xapi.URLError("connection failed")
+        ) as urlopen:
+            self.assertRaises(Err.PanURLError, self.obj.op, "show system info")
+
+        context = urlopen.call_args[1]["context"]
+        self.assertEqual(context.verify_mode, ssl.CERT_NONE)
+        self.assertFalse(context.check_hostname)
+
+    def test_retrieve_api_key_ssl_context(self):
+        context = ssl.create_default_context()
+        for device_class in (
+            Base.PanDevice,
+            panos.firewall.Firewall,
+            panos.panorama.Panorama,
+        ):
+            with self.subTest(device_class=device_class):
+                device = device_class(
+                    "localhost", "admin", "password", ssl_context=context
+                )
+                with mock.patch(
+                    "pan.xapi.urlopen",
+                    side_effect=pan.xapi.URLError("certificate verify failed"),
+                ) as urlopen:
+                    self.assertRaises(Err.PanURLError, device.generate_xapi)
+
+                self.assertEqual(urlopen.call_count, 1)
+                self.assertIs(urlopen.call_args[1]["context"], context)
+                self.assertIsNone(device._api_key)
+
+    def test_create_from_device_ssl_context(self):
+        for context in (None, ssl.create_default_context()):
+            for model, device_class in (
+                ("PA-VM", panos.firewall.Firewall),
+                ("Panorama", panos.panorama.Panorama),
+                ("M-100", panos.panorama.Panorama),
+            ):
+                with self.subTest(context=context, model=model):
+                    with mock.patch.object(
+                        Base.PanDevice,
+                        "refresh_system_info",
+                        autospec=True,
+                        return_value=("10.0.0", model, "serial"),
+                    ) as refresh:
+                        device = Base.PanDevice.create_from_device(
+                            "localhost", api_key="secret", ssl_context=context
+                        )
+
+                    discovery_device = refresh.call_args[0][0]
+                    self.assertIs(discovery_device.xapi.ssl_context, context)
+                    self.assertIsInstance(device, device_class)
+                    self.assertIs(device.xapi.ssl_context, context)
+
+    def test_update_connection_ssl_context(self):
+        old_xapi = self.obj.xapi
+        context = ssl.create_default_context()
+        self.obj.ssl_context = context
+
+        xapi = self.obj.update_connection_method()
+
+        self.assertIsNot(xapi, old_xapi)
+        self.assertIs(self.obj.xapi, xapi)
+        self.assertIs(xapi.ssl_context, context)
 
     def test_plugins_empty_release_note(self):
         resp = [

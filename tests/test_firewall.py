@@ -12,13 +12,47 @@
 # ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 # OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
+import ssl
 import unittest
 
 import panos
 import panos.firewall
+import panos.panorama
 
 
 class TestFirewall(unittest.TestCase):
+    def test_generate_xapi_via_panorama_ssl_context(self):
+        for context in (None, ssl.create_default_context()):
+            with self.subTest(context=context):
+                pano = panos.panorama.Panorama(
+                    "panorama", api_key="secret", ssl_context=context
+                )
+                fw = panos.firewall.Firewall(
+                    serial="serial", ssl_context=ssl.create_default_context()
+                )
+                pano.add(fw)
+
+                xapi = fw.xapi
+
+                self.assertIs(xapi.ssl_context, context)
+                self.assertEqual(xapi.hostname, "panorama")
+                self.assertEqual(xapi.serial, "serial")
+
+    def test_generate_xapi_direct_ssl_context(self):
+        pano = panos.panorama.Panorama(
+            "panorama", api_key="secret", ssl_context=ssl.create_default_context()
+        )
+        context = ssl.create_default_context()
+        fw = panos.firewall.Firewall(
+            "firewall", api_key="secret", serial="serial", ssl_context=context
+        )
+        pano.add(fw)
+
+        xapi = fw.xapi
+
+        self.assertIs(xapi.ssl_context, context)
+        self.assertEqual(xapi.hostname, "firewall")
+
     def test_id_returns_serial(self):
         expected = "serial#"
 
