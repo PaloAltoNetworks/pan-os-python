@@ -103,6 +103,7 @@ def test_device_group_xpath_unchanged():
 
     assert expected == ao.xpath()
 
+
 @pytest.mark.parametrize("vsys", ["vsys1", "vsys3"])
 def test_pbf_firewall_rulebase_xpath(vsys):
     fw = firewall.Firewall("127.0.0.1")
