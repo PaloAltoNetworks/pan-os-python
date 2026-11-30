@@ -5,6 +5,7 @@ from panos import firewall
 from panos import network
 from panos import objects
 from panos import panorama
+from panos import policies
 
 
 def _check(obj, vsys, with_pano, chk_import=False):
@@ -101,3 +102,40 @@ def test_device_group_xpath_unchanged():
     dg.add(ao)
 
     assert expected == ao.xpath()
+
+@pytest.mark.parametrize("vsys", ["vsys1", "vsys3"])
+def test_pbf_firewall_rulebase_xpath(vsys):
+    fw = firewall.Firewall("127.0.0.1")
+    fw.vsys = vsys
+    fw._version_info = (10, 0, 0)
+    rb = fw.add(policies.Rulebase())
+    rule = rb.add(policies.PolicyBasedForwarding("example-pbf"))
+
+    expected = (
+        "/config/devices/entry[@name='localhost.localdomain']"
+        "/vsys/entry[@name='{0}']/rulebase/pbf/rules".format(vsys)
+    )
+    assert rule.xpath_short() == expected
+    assert rule.xpath() == expected + "/entry[@name='example-pbf']"
+
+
+@pytest.mark.parametrize(
+    "rulebase_cls, rulebase_path",
+    [
+        (policies.PreRulebase, "pre-rulebase"),
+        (policies.PostRulebase, "post-rulebase"),
+    ],
+)
+def test_pbf_device_group_rulebase_xpath(rulebase_cls, rulebase_path):
+    pano = panorama.Panorama("127.0.0.1")
+    pano._version_info = (10, 0, 0)
+    dg = pano.add(panorama.DeviceGroup("example-dg"))
+    rb = dg.add(rulebase_cls())
+    rule = rb.add(policies.PolicyBasedForwarding("example-pbf"))
+
+    expected = (
+        "/config/devices/entry[@name='localhost.localdomain']"
+        "/device-group/entry[@name='example-dg']/{0}/pbf/rules".format(rulebase_path)
+    )
+    assert rule.xpath_short() == expected
+    assert rule.xpath() == expected + "/entry[@name='example-pbf']"
