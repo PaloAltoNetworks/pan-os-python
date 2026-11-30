@@ -42,7 +42,7 @@ clean-test:
 	rm -fr .pytest_cache
 
 lint:
-	flake8 panos tests
+	flake8 --config=.flake8 panos tests
 
 bandit:
 	bandit -r --ini .bandit
