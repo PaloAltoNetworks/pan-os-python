@@ -106,6 +106,7 @@ def test_device_group_xpath_unchanged():
 
 @pytest.mark.parametrize("vsys", ["vsys1", "vsys3"])
 def test_pbf_firewall_rulebase_xpath(vsys):
+    """Include the local firewall rulebase for each virtual system."""
     fw = firewall.Firewall("127.0.0.1")
     fw.vsys = vsys
     fw._version_info = (10, 0, 0)
@@ -128,6 +129,7 @@ def test_pbf_firewall_rulebase_xpath(vsys):
     ],
 )
 def test_pbf_device_group_rulebase_xpath(rulebase_cls, rulebase_path):
+    """Include the selected Panorama device-group rulebase."""
     pano = panorama.Panorama("127.0.0.1")
     pano._version_info = (10, 0, 0)
     dg = pano.add(panorama.DeviceGroup("example-dg"))
@@ -136,7 +138,8 @@ def test_pbf_device_group_rulebase_xpath(rulebase_cls, rulebase_path):
 
     expected = (
         "/config/devices/entry[@name='localhost.localdomain']"
-        "/device-group/entry[@name='example-dg']/{0}/pbf/rules".format(rulebase_path)
+        "/device-group/entry[@name='example-dg']"
+        "/{0}/pbf/rules".format(rulebase_path)
     )
     assert rule.xpath_short() == expected
     assert rule.xpath() == expected + "/entry[@name='example-pbf']"
