@@ -973,6 +973,20 @@ class ApplicationOverride(VersionedPanObject):
 class PolicyBasedForwarding(VersionedPanObject):
     """PBF rule.
 
+    Attach the rule to a :class:`Rulebase` on a firewall, or to a
+    :class:`PreRulebase` or :class:`PostRulebase` under a Panorama device
+    group. The parent supplies the rulebase portion of the XPath. Adding a
+    PBF rule directly to a firewall omits ``/rulebase`` from the XPath.
+
+    For example, to construct a local firewall PBF rule without sending
+    any configuration to the device::
+
+        from panos import firewall, policies
+
+        fw = firewall.Firewall("127.0.0.1")
+        rulebase = fw.add(policies.Rulebase())
+        pbf = rulebase.add(policies.PolicyBasedForwarding("example-pbf"))
+
     Args:
         name (str): The name
         description (str): The descripton
