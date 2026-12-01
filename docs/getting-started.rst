@@ -64,6 +64,46 @@ determined by checking the live device.::
     >>> type(device2)
     <class 'panos.panorama.Panorama'>
 
+TLS certificate verification
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+By default, API connections do not verify TLS certificates. To enable certificate
+and hostname verification, pass an SSL context created with
+``ssl.create_default_context()``::
+
+    import ssl
+    from panos.firewall import Firewall
+
+    context = ssl.create_default_context(cafile='/path/to/internal-ca.pem')
+    fw = Firewall('fw.example.com', api_key='your-api-key', ssl_context=context)
+
+Omit ``cafile`` to use the system's trusted CA certificates. The hostname used to
+connect must match the device's certificate. When connecting by IP address, the
+certificate must include that IP address as an IP Subject Alternative Name (SAN);
+a certificate issued only for a hostname will fail verification. The context is
+also used when generating an API key from a username and password.
+
+On the firewall, select **Device > Setup > Management > General Settings >
+SSL/TLS Service Profile** to choose the profile containing the management server
+certificate. See `Replace the Certificate for Inbound Management Traffic
+<https://docs.paloaltonetworks.com/ngfw/administration/certificate-management/replace-certificate-for-inbound-management-traffic>`_.
+
+If the management interface requires a client certificate, load its certificate
+chain and private key into the context before creating the device::
+
+    context.load_cert_chain('/path/to/client-cert.pem', '/path/to/client-key.pem')
+
+Continue to supply the API key or username and password as usual.
+
+``Panorama()`` and ``PanDevice.create_from_device()`` accept the same
+``ssl_context`` argument. For firewall requests routed through Panorama, set the
+context on the Panorama object, since the TLS connection is made to Panorama.
+For HA pairs, configure the context on each peer.
+
+Omitting ``ssl_context`` or passing ``None`` keeps certificate verification
+disabled. If you replace a device's context after its first connection, call
+``update_connection_method()`` to regenerate its API client.
+
 Operational commands
 --------------------
 

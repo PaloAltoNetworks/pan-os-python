@@ -49,6 +49,9 @@ class Firewall(PanDevice):
         is_virtual (bool): Physical or Virtual firewall
         timeout: The timeout for asynchronous jobs
         interval: The interval to check asynchronous jobs
+        ssl_context (ssl.SSLContext): SSL context for API connections. Defaults to
+            None, which disables certificate verification. Connections through
+            Panorama use Panorama's SSL context.
 
     """
 
@@ -265,6 +268,7 @@ class Firewall(PanDevice):
                 "hostname": self.panorama().hostname,
                 "port": self.panorama().port,
                 "timeout": self.timeout,
+                "ssl_context": self.panorama().ssl_context,
                 "serial": self.serial,
             }
             return xapi_constructor(**kwargs)

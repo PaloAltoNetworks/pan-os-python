@@ -3704,6 +3704,8 @@ class PanDevice(PanObject):
         is_virtual (bool): Physical or Virtual firewall
         timeout: The timeout for asynchronous jobs
         interval: The interval to check asynchronous jobs
+        ssl_context (ssl.SSLContext): SSL context for API connections. Defaults to
+            None, which disables certificate verification.
 
     Attributes:
         ha_peer (PanDevice): The HA peer device of this PanDevice
@@ -3722,6 +3724,7 @@ class PanDevice(PanObject):
         is_virtual=None,
         timeout=1200,
         interval=0.5,
+        ssl_context=None,
         *args,
         **kwargs
     ):
@@ -3738,6 +3741,7 @@ class PanDevice(PanObject):
         self.is_virtual = is_virtual
         self.timeout = timeout
         self.interval = interval
+        self.ssl_context = ssl_context
         self.serial = None
         self._xapi_private = None
         self.config_locked = False
@@ -3805,6 +3809,7 @@ class PanDevice(PanObject):
         api_password=None,
         api_key=None,
         port=443,
+        ssl_context=None,
     ):
         """Factory method to create a :class:`panos.firewall.Firewall`
         or :class:`panos.panorama.Panorama` object from a live device
@@ -3818,6 +3823,8 @@ class PanDevice(PanObject):
             api_password: Password of administrator to access API
             api_key: The API Key for connecting to the device's API
             port: Port of device for API connections
+            ssl_context (ssl.SSLContext): SSL context for API connections. Defaults
+                to None, which disables certificate verification.
 
         Returns:
             PanDevice: New subclass instance (Firewall or Panorama instance)
@@ -3832,6 +3839,7 @@ class PanDevice(PanObject):
             api_password,
             api_key,
             port,
+            ssl_context=ssl_context,
         )
         system_info = device.refresh_system_info()
         version = system_info[0]
@@ -3843,6 +3851,7 @@ class PanDevice(PanObject):
                 api_password,
                 device.api_key,
                 port,
+                ssl_context=ssl_context,
             )
         else:
             serial = system_info[2]
@@ -3853,6 +3862,7 @@ class PanDevice(PanObject):
                 device.api_key,
                 serial,
                 port,
+                ssl_context=ssl_context,
             )
         instance._set_version_and_version_info(version)
         return instance
@@ -4178,6 +4188,7 @@ class PanDevice(PanObject):
             "hostname": self.hostname,
             "port": self.port,
             "timeout": self.timeout,
+            "ssl_context": self.ssl_context,
             "pan_device": self,
         }
         xapi_constructor = PanDevice.XapiWrapper
@@ -4260,6 +4271,7 @@ class PanDevice(PanObject):
             hostname=self.hostname,
             port=self.port,
             timeout=self.timeout,
+            ssl_context=self.ssl_context,
         )
         xapi.keygen(retry_on_peer=False)
         return xapi.api_key

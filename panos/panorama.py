@@ -410,6 +410,8 @@ class Panorama(base.PanDevice):
         port: Port of device for API connections
         timeout: The timeout for asynchronous jobs
         interval: The interval to check asynchronous jobs
+        ssl_context (ssl.SSLContext): SSL context for API connections. Defaults to
+            None, which disables certificate verification.
 
     """
 
