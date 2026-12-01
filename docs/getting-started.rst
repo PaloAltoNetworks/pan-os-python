@@ -78,8 +78,22 @@ and hostname verification, pass an SSL context created with
     fw = Firewall('fw.example.com', api_key='your-api-key', ssl_context=context)
 
 Omit ``cafile`` to use the system's trusted CA certificates. The hostname used to
-connect must match the device's certificate. The context is also used when
-generating an API key from a username and password.
+connect must match the device's certificate. When connecting by IP address, the
+certificate must include that IP address as an IP Subject Alternative Name (SAN);
+a certificate issued only for a hostname will fail verification. The context is
+also used when generating an API key from a username and password.
+
+On the firewall, select **Device > Setup > Management > General Settings >
+SSL/TLS Service Profile** to choose the profile containing the management server
+certificate. See `Replace the Certificate for Inbound Management Traffic
+<https://docs.paloaltonetworks.com/ngfw/administration/certificate-management/replace-certificate-for-inbound-management-traffic>`_.
+
+If the management interface requires a client certificate, load its certificate
+chain and private key into the context before creating the device::
+
+    context.load_cert_chain('/path/to/client-cert.pem', '/path/to/client-key.pem')
+
+Continue to supply the API key or username and password as usual.
 
 ``Panorama()`` and ``PanDevice.create_from_device()`` accept the same
 ``ssl_context`` argument. For firewall requests routed through Panorama, set the
