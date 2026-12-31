@@ -4971,7 +4971,11 @@ class PanDevice(PanObject):
         except AttributeError:
             if exception:
                 raise err.PanCommitNotNeeded("Commit not needed", pan_device=self)
-            msg_line = (commit_response.find("./msg/line") if commit_response is not None else None)
+            msg_line = (
+                commit_response.find("./msg/line")
+                if commit_response is not None
+                else None
+            )
             if msg_line is not None and msg_line.text:
                 # By getting here, there was no "./result/job" in the commit response,
                 # and there was no exception raised either, so capture the response message
