@@ -1727,5 +1727,103 @@ class TestVsysOperationsCreateImport(unittest.TestCase):
         self.assertEqual(parsed.text, evil_name)
 
 
+class TestCommit(unittest.TestCase):
+    def _make_device(self, commit_response):
+        dev = Base.PanDevice("127.0.0.1", "admin", "secret", api_key="apikey")
+        dev.xapi.commit = mock.Mock(return_value=commit_response)
+        dev.syncjob = mock.Mock()
+        return dev
+
+    def test_commit_not_needed_with_msg_line_async(self):
+        response = ET.fromstring(
+            '<response status="success" code="19">'
+            "<msg><line>There are no changes to commit.</line></msg>"
+            "</response>"
+        )
+        dev = self._make_device(response)
+
+        result = dev._commit(sync=False)
+
+        self.assertIsNone(result)
+        dev.syncjob.assert_not_called()
+
+    def test_commit_not_needed_with_msg_line_sync(self):
+        response = ET.fromstring(
+            '<response status="success" code="19">'
+            "<msg><line>There are no changes to commit.</line></msg>"
+            "</response>"
+        )
+        dev = self._make_device(response)
+
+        result = dev._commit(sync=True)
+
+        self.assertIsNone(result)
+        dev.syncjob.assert_not_called()
+
+    def test_commit_response_none_returns_none(self):
+        dev = self._make_device(None)
+
+        self.assertIsNone(dev._commit(sync=False))
+        self.assertIsNone(dev._commit(sync=True))
+        dev.syncjob.assert_not_called()
+
+    def test_commit_empty_msg_line_returns_none(self):
+        response = ET.fromstring(
+            '<response status="success"><msg><line /></msg></response>'
+        )
+        dev = self._make_device(response)
+
+        result = dev._commit(sync=False)
+
+        self.assertIsNone(result)
+        dev.syncjob.assert_not_called()
+
+    def test_commit_not_needed_raises_when_exception_true(self):
+        for response in (
+            None,
+            ET.fromstring(
+                '<response status="success" code="19">'
+                "<msg><line>There are no changes to commit.</line></msg>"
+                "</response>"
+            ),
+        ):
+            dev = self._make_device(response)
+            with self.assertRaises(Err.PanCommitNotNeeded):
+                dev._commit(exception=True)
+
+    def test_commit_log_collector_group_push_returns_success_dict(self):
+        msg = "Generated config and committed to connected collectors in group LCG1"
+        response = ET.fromstring(
+            '<response status="success"><msg><line>{0}</line></msg></response>'.format(
+                msg
+            )
+        )
+        dev = self._make_device(response)
+
+        result = dev._commit(sync=True)
+
+        self.assertEqual(
+            result,
+            {
+                "success": True,
+                "result": "Ok",
+                "jobid": "0",
+                "messages": [msg],
+            },
+        )
+        dev.syncjob.assert_not_called()
+
+    def test_commit_with_job_id_async(self):
+        response = ET.fromstring(
+            '<response status="success"><result><job>42</job></result></response>'
+        )
+        dev = self._make_device(response)
+
+        result = dev._commit(sync=False)
+
+        self.assertEqual(result, "42")
+        dev.syncjob.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()
