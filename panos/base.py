@@ -4971,10 +4971,11 @@ class PanDevice(PanObject):
         except AttributeError:
             if exception:
                 raise err.PanCommitNotNeeded("Commit not needed", pan_device=self)
-            elif commit_response.find("./msg/line") is not None:
+            msg_line = (commit_response.find("./msg/line") if commit_response is not None else None)
+            if msg_line is not None and msg_line.text:
                 # By getting here, there was no "./result/job" in the commit response,
                 # and there was no exception raised either, so capture the response message
-                commit_response_msg = commit_response.find("./msg/line").text
+                commit_response_msg = msg_line.text
                 self._logger.debug("No job id. Msg: " + commit_response_msg)
 
                 # One scenario for arriving here in the the code is pushing to Log Collector Groups (LCG),
@@ -4992,8 +4993,7 @@ class PanDevice(PanObject):
                         "messages": [commit_response_msg],
                     }
                     return log_collector_group_push_result
-            else:
-                return
+            return
         if not sync:
             # Don't synchronize, just return
             self._logger.debug("Commit initiated (async), job id: %s" % (jobid,))
